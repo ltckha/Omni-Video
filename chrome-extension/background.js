@@ -113,6 +113,7 @@ async function fillFlowToolInner(itemId, tabId) {
 }
 
 // ===== Google Flow (bán tự động): video tải từ Flow -> <itemId>.mp4 -> Product_Assets/<itemId>/ =====
+const FLOW_DUP_WINDOW_MS = 3 * 60 * 1000;  // video Flow tải lần 2 trong 3 phút sau lần đúng tên = bản trùng
 const FLOW_ACTIVE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const FLOW_SOURCE_PATTERN = /flow\.google\.com|labs\.google|usercontent\.goog|googleusercontent\.com|storage\.googleapis\.com/;
 // downloadId -> itemId, lưu trong storage: service worker MV3 bị tắt khi Chrome hỏi chỗ lưu → biến trong bộ nhớ mất,
@@ -128,12 +129,16 @@ function isFlowVideoDownload(item) {
 chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   // báo "đã bắt đầu tải" ngay ở đây: Chrome bật "Hỏi vị trí lưu" thì onCreated chỉ tới sau khi anh bấm Save
   if (isFlowVideoDownload(item)) chrome.storage.local.set({ flowDownloadStartedAt: Date.now() });
-  chrome.storage.local.get(["flowActiveItem"], (stored) => {
+  chrome.storage.local.get(["flowActiveItem", "flowLastDl"], (stored) => {
     const active = stored.flowActiveItem;
     if (active && Date.now() - active.since < FLOW_ACTIVE_MAX_AGE_MS && isFlowVideoDownload(item)) {
-      chrome.storage.local.set({ [flowDlKey(item.id)]: active.itemId });
+      chrome.storage.local.set({ [flowDlKey(item.id)]: active.itemId, flowLastDl: { itemId: active.itemId, at: Date.now() } });
       chrome.storage.local.remove("flowActiveItem");
       suggest({ filename: active.output || `${active.itemId}.mp4`, conflictAction: "uniquify" });
+    } else if (isFlowVideoDownload(item) && stored.flowLastDl && Date.now() - stored.flowLastDl.at < FLOW_DUP_WINDOW_MS) {
+      // bản tải thứ 2 của cùng video (26/11: bấm 720p lần nữa → file tên Flow tự đặt, trùng video đã tải đúng tên): huỷ, xoá
+      suggest();
+      chrome.downloads.cancel(item.id, () => { void chrome.runtime.lastError; chrome.downloads.erase({ id: item.id }); });
     } else {
       suggest();
     }
