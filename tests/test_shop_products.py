@@ -366,9 +366,9 @@ def test_tu_nhien_short_vietnamese_prompt_is_default():
     scene = scene_named(cfg, "truong_cong_dinh")
     info = dict(build_info("A", ROW), kieu="lien", chuyen_dong="tu_nhien", boi_canh=scene["ten"])
     text = shop_products.build_script(info, cfg)
-    assert text == "Tạo video người mẫu nam mang đôi giày trong ảnh, dạo bước trên đường Trương Công Định, Đà Lạt. Video dọc 9:16, dài 10 giây. Trang phục hợp bối cảnh, giữ nguyên suốt video. Đôi giày giống hệt ảnh (màu, dáng, đế, chi tiết). Máy quay mở đầu cận đôi giày, rồi lùi ra từ từ tới khi thấy cả người từ đầu tới chân đang bước đi. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n"
+    assert text == "Tạo video người mẫu nam mang đôi giày trong ảnh, dạo bước trên đường Trương Công Định, Đà Lạt. Video dọc 9:16, dài 10 giây. Trang phục hợp bối cảnh, giữ nguyên suốt video. Đôi giày giống hệt ảnh (màu, dáng, đế, chi tiết). Máy quay mở đầu cận đôi giày, rồi lùi ra từ từ tới khi thấy cả người từ đầu tới chân đang bước đi. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n"
     female = shop_products.build_script(dict(info, gioi_tinh="nữ", boi_canh="ca_phe_san_vuon"), cfg)
-    assert female == "Tạo video người mẫu nữ mang đôi giày trong ảnh, dạo bước trong quán cà phê sân vườn. Video dọc 9:16, dài 10 giây. Trang phục hợp bối cảnh, giữ nguyên suốt video. Đôi giày giống hệt ảnh (màu, dáng, đế, chi tiết). Máy quay mở đầu cận đôi giày, rồi lùi ra từ từ tới khi thấy cả người từ đầu tới chân đang bước đi. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n"
+    assert female == "Tạo video người mẫu nữ mang đôi giày trong ảnh, dạo bước trong quán cà phê sân vườn. Video dọc 9:16, dài 10 giây. Trang phục hợp bối cảnh, giữ nguyên suốt video. Đôi giày giống hệt ảnh (màu, dáng, đế, chi tiết). Máy quay mở đầu cận đôi giày, rồi lùi ra từ từ tới khi thấy cả người từ đầu tới chân đang bước đi. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n"
     assert shop_products.pick_mood(cfg, "tu_nhien") is None
     assert shop_products.popup_label(info, cfg) == "tự nhiên · đường Trương Công Định"
 
@@ -379,7 +379,7 @@ def test_san_pham_prompt_text():
     info = dict(build_info("A", ROW), kieu="lien", chuyen_dong="san_pham", boi_canh="truong_cong_dinh")
     assert shop_products.build_script(info, cfg) == (
         "Tạo video người mẫu nam mang đôi giày trong ảnh, bước đi trên đường Trương Công Định, Đà Lạt. Video dọc 9:16, dài 10 giây. "
-        "Đôi giày là nhân vật chính: luôn rõ trong khung, giống hệt ảnh (màu, dáng, đế, chi tiết). Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n")
+        "Đôi giày là nhân vật chính: luôn rõ trong khung, giống hệt ảnh (màu, dáng, đế, chi tiết). Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n")
     assert shop_products.popup_label(info, cfg) == "sản phẩm · đường Trương Công Định"
 
 
@@ -391,7 +391,7 @@ def test_ngoi_dung_prompt_uses_seat_of_scene():
     info = dict(build_info("A", ROW), kieu="lien", chuyen_dong="ngoi_dung", boi_canh="ho_xuan_huong")
     assert shop_products.build_script(info, cfg) == (
         "Tạo video người mẫu nam mang đôi giày trong ảnh, đang ngồi trên ghế đá bên hồ Xuân Hương, Đà Lạt, máy quay tập trung "
-        "vào đôi giày, rồi người mẫu đứng dậy bước đi, quay cả người. Video dọc 9:16, dài 10 giây. Trang phục hợp bối cảnh, giữ nguyên suốt video. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n")
+        "vào đôi giày, rồi người mẫu đứng dậy bước đi, quay cả người. Video dọc 9:16, dài 10 giây. Trang phục hợp bối cảnh, giữ nguyên suốt video. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.\n")
     assert shop_products.popup_label(info, cfg) == "ngồi → đứng · hồ Xuân Hương"
 
 
@@ -400,14 +400,15 @@ def test_model_image_uses_standard_file_per_motion(tmp_path):
     (chars / "standard").mkdir(parents=True)
     (chars / "standard" / "Nam-25t_toan_than.jpg").write_bytes(b"TT")
     (chars / "standard" / "Nam-25t_tren.jpg").write_bytes(b"TR")
+    (chars / "standard" / "Nam-25t_mat.jpg").write_bytes(b"MAT")
     item = tmp_path / "item"
     item.mkdir()
     lien = shop_products.load_config()["lien"]
     src = str(chars / "Nam-25t.png")
-    assert os.path.basename(shop_products.model_image(src, str(item), lien, "tu_nhien")) == "Nam-25t_tren.jpg"  # 9/11 bản keora
-    assert (item / "Nam-25t_tren.jpg").read_bytes() == b"TR"  # chép nguyên file chuẩn, không cắt lại
-    assert os.path.basename(shop_products.model_image(src, str(item), lien, "san_pham")) == "Nam-25t_tren.jpg"
-    assert os.path.basename(shop_products.model_image(src, str(item), lien, "ngoi_dung")) == "Nam-25t_tren.jpg"
+    assert os.path.basename(shop_products.model_image(src, str(item), lien, "tu_nhien")) == "Nam-25t_mat.jpg"  # 2/12: chỉ mặt + cổ, không đồ
+    assert (item / "Nam-25t_mat.jpg").read_bytes() == b"MAT"  # chép nguyên file chuẩn, không cắt lại
+    assert os.path.basename(shop_products.model_image(src, str(item), lien, "san_pham")) == "Nam-25t_mat.jpg"
+    assert os.path.basename(shop_products.model_image(src, str(item), lien, "ngoi_dung")) == "Nam-25t_mat.jpg"
 
 
 def test_repeat_video_prefers_a_motion_not_used_before(tmp_path):
@@ -424,3 +425,17 @@ def test_repeat_video_prefers_a_motion_not_used_before(tmp_path):
     # hết kiểu mới: vẫn cho tổ hợp chưa dùng (cùng kiểu, khác cảnh)
     got = shop_products.pick_combo(info, cfg, used=used, state_path=state)
     assert got is not None and tuple(got) not in {tuple(u) for u in used}
+
+
+def test_prompt_names_real_item_type_and_says_which_image_is_the_model():
+    cfg = shop_products.load_config()
+    for motion in ("tu_nhien", "san_pham", "ngoi_dung"):
+        sandal = shop_products.build_script({"productName": "Sandal nam da bò", "gioi_tinh": "nam", "kieu": "lien", "chuyen_dong": motion}, cfg)
+        assert "đôi sandal" in sandal and "đôi giày" not in sandal.lower() and "Đôi giày" not in sandal
+        dep = shop_products.build_script({"productName": "Dép nữ quai ngang", "gioi_tinh": "nữ", "kieu": "lien", "chuyen_dong": motion}, cfg)
+        assert "đôi dép" in dep
+        unknown = shop_products.build_script({"productName": "Hàng lạ", "gioi_tinh": "nam", "kieu": "lien", "chuyen_dong": motion}, cfg)
+        assert "đôi giày" in unknown.lower()
+        for text in (sandal, dep, unknown):
+            assert "Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh. Các ảnh còn lại là sản phẩm." in text
+            assert text.rstrip().endswith("không đổi góc máy đột ngột.")

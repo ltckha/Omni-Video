@@ -248,6 +248,11 @@ def shoe_kind(info: Dict) -> str:
     return next((t for t in SHOE_TYPES if t in name), "giày")
 
 
+def item_phrase(info: Dict, cfg: Dict) -> str:
+    """Loại hàng thật theo tên SP cho prompt ("đôi sandal", "đôi dép"…); không rõ thì "đôi giày"."""
+    return cfg.get("lien", {}).get("loai_hang", {}).get(shoe_kind(info), "đôi giày")
+
+
 def scene_group(info: Dict, cfg: Dict) -> str:
     bc = cfg["boi_canh"]
     group = bc["theo_loai"].get(shoe_kind(info))
@@ -448,7 +453,9 @@ def build_script_lien(info: Dict, cfg: Dict) -> str:
         moods = motion.get("tam_trang") or [""]
         mood = info.get("tam_trang") if info.get("tam_trang") in moods else moods[0]
         style = motion.get("phong_thai", {}).get("nu" if is_female(info) else "nam", "")
-        return motion["prompt"].format(gioi="nữ" if is_female(info) else "nam", phong_thai=style, tam_trang=mood, **scene) + "\n"
+        loai = item_phrase(info, cfg)
+        return motion["prompt"].format(gioi="nữ" if is_female(info) else "nam", phong_thai=style, tam_trang=mood,
+                                       loai=loai, Loai=loai[:1].upper() + loai[1:], **scene) + "\n"
     camera = motion["camera"].format(walk=scene["walk"])
     giu_giay = motion.get("giu_giay") or lien.get("giu_giay", "")
     setting_line = motion.get("cau_boi_canh", "{setting}").format(setting=scene["setting"], walk=scene["walk"])
