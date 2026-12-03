@@ -280,7 +280,7 @@ def scene_named(cfg, name):
 def test_each_motion_text_and_popup_label():
     cfg = shop_products.load_config()
     scene = scene_named(cfg, "sanh_khach_san")
-    for motion in ("lui_ra", "tien_vao", "song_hanh", "vong_quanh", "got_mui", "mang_giay", "dung_yen", "day_vao", "nguoi_toi"):
+    for motion in ("lui_ra", "got_mui", "mang_giay", "dung_yen", "day_vao", "nguoi_toi"):
         info = dict(build_info("A", ROW), kieu="lien", anh_lien=["a"] * 6, chuyen_dong=motion, boi_canh=scene["ten"])
         text = shop_products.build_script(info, cfg)
         assert cfg["lien"]["chuyen_dong"][motion]["camera"].format(walk=scene["walk"]) in text
@@ -293,6 +293,24 @@ def test_each_motion_text_and_popup_label():
         assert "\n\n" not in text
     assert shop_products.popup_label(dict(info, chuyen_dong="mang_giay"), cfg) == "mang_giay · sảnh khách sạn"
     assert shop_products.popup_label(dict(info, chuyen_dong="got_mui"), cfg) == "gót → mũi · sảnh khách sạn"
+
+
+def test_new_vietnamese_motions_stay_off_rotation_and_keep_one_shot_text():
+    cfg = shop_products.load_config()
+    scene = scene_named(cfg, "sanh_khach_san")
+    for motion in ("tien_vao", "song_hanh", "vong_quanh"):
+        assert cfg["lien"]["chuyen_dong"][motion]["bat"] is False
+        info = dict(build_info("A", ROW), kieu="lien", chuyen_dong=motion, boi_canh=scene["ten"])
+        assert motion not in shop_products.motions_for(info, cfg)
+        text = shop_products.build_script(info, cfg)
+        assert "đôi giày" in text and "{" not in text and "Quay một cảnh liền mạch" in text and "chỉ lấy khuôn mặt" in text
+
+
+def test_dep_note_is_written_once_after_first_mention():
+    cfg = shop_products.load_config()
+    info = dict(build_info("A", dict(ROW, product_name="Dép nữ Hải Nancy A")), kieu="lien", chuyen_dong="tu_nhien", boi_canh="truong_cong_dinh")
+    text = shop_products.build_script(info, cfg)
+    assert text.count("giữ đúng kiểu mũi kín hay hở") == 1 and text.count("đôi dép") >= 2
 
 
 def test_manual_motion_overrides_rotation(tmp_path):

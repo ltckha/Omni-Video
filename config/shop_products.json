@@ -234,7 +234,8 @@
   ],
   "lien": {
     "_ghi_chu": "Kiểu liền (MẶC ĐỊNH từ 30/10; Tiem gõ 4 / --4-canh = kiểu 4 cảnh): 1 cảnh 10 giây không cắt; dán tối đa 6 ảnh giày đủ góc (nhìn thẳng → chéo 3/4 → góc khác → đế, anh Kha 30/10 muốn đủ góc) rồi ảnh người mẫu chuẩn theo kiểu (lien.anh_chuan, 31/10). Theo Ecosystem-Hub/docs/research/2026-10-30_prompt_omni_giu_giay.md: chỉ tả cái đang có, không liệt kê đồ vật trong câu phủ định. Gọi ảnh theo thứ tự dán (extension chưa gõ được @tên của Flow).",
-    "loai_hang": {"giày sandal": "đôi sandal", "sandal": "đôi sandal", "dép": "đôi dép (giữ đúng kiểu mũi kín hay hở và kiểu quai như ảnh sản phẩm)", "giày mọi": "đôi giày mọi", "giày lười": "đôi giày lười", "giày búp bê": "đôi giày búp bê", "giày cao gót": "đôi giày cao gót", "giày thể thao": "đôi giày thể thao", "giày tây": "đôi giày tây", "boot": "đôi boot"},
+    "loai_ghi_chu": {"dép": "(giữ đúng kiểu mũi kín hay hở và kiểu quai như ảnh sản phẩm)"},
+    "loai_hang": {"giày sandal": "đôi sandal", "sandal": "đôi sandal", "dép": "đôi dép", "giày mọi": "đôi giày mọi", "giày lười": "đôi giày lười", "giày búp bê": "đôi giày búp bê", "giày cao gót": "đôi giày cao gót", "giày thể thao": "đôi giày thể thao", "giày tây": "đôi giày tây", "boot": "đôi boot"},
     "cat_nguoi_mau": 0.5,
     "anh_chuan": {
       "_ban_chuan": "ẢNH CHUẨN — không đổi khi anh chưa duyệt (anh Kha 31/10: video nào chạy tốt thì giữ lại hình ảnh và prompt của nó). Ảnh cố định trong characters/standard/<tên>_<loại>.jpg, dán nguyên file, không cắt lại.",
@@ -285,11 +286,17 @@
         "bat": false
       },
       "tien_vao": {
+        "nhan": "người tiến tới",
+        "prompt": "Tạo video người mẫu {gioi} mang {loai} trong ảnh, đi từ xa tiến về phía máy quay {vi}. Video dọc 9:16, dài 10 giây. Máy quay đặt thấp, hơi lùi lại theo bước chân; người mẫu dừng lại ở cuối video, khung cuối cận mũi {loai}. {Loai} giống hệt ảnh (màu, dáng, đế, chi tiết) và luôn rõ trong khung. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh, giữ nguyên suốt video. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.",
+        "_ghi_chu_2_12": "2/12: bản thử viết lại 1 đoạn tiếng Việt như tu_nhien; vẫn bat=false, chờ anh Kha duyệt video thử mới bật.",
         "camera": "Handheld-style camera, one continuous move: the model walks toward the camera {walk}, starting from a distance; the camera lowers and slowly moves in, keeping the shoes clearly visible, until the model stops and the shot ends on an extreme close-up of the toes of both shoes. The same shoes stay on the model's feet throughout the move.",
         "co_buoc": true,
         "bat": false
       },
       "song_hanh": {
+        "nhan": "quay ngang chân",
+        "prompt": "Tạo video người mẫu {gioi} mang {loai} trong ảnh, bước đi {vi}. Video dọc 9:16, dài 10 giây. Máy quay chạy song song ngang mắt cá chân, bám theo nhịp bước, thấy {loai} từ bên hông; cuối video người mẫu dừng lại, hai chân đứng yên. {Loai} giống hệt ảnh (màu, dáng, đế, chi tiết) và luôn rõ trong khung. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh, giữ nguyên suốt video. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.",
+        "_ghi_chu_2_12": "2/12: bản thử viết lại 1 đoạn tiếng Việt như tu_nhien; vẫn bat=false, chờ anh Kha duyệt video thử mới bật.",
         "camera": "Handheld-style camera, one continuous move: the camera tracks alongside the model at ankle height, in rhythm with each step, as the model walks {walk}; the shoes fill most of the frame in side profile. At the end the model stops with both feet flat on the ground. The same shoes stay on the model's feet throughout the move.",
         "co_buoc": true,
         "bat": false
@@ -310,6 +317,9 @@
         "co_buoc": true
       },
       "vong_quanh": {
+        "nhan": "vòng quanh chân",
+        "prompt": "Tạo video người mẫu {gioi} mang {loai} trong ảnh, đứng {vi}. Video dọc 9:16, dài 10 giây. Máy quay đặt thấp, từ từ đi vòng nửa vòng quanh đôi chân đang đứng yên, thấy {loai} từ bên hông, phía trước, phía sau; sau đó người mẫu bắt đầu bước đi. {Loai} giống hệt ảnh (màu, dáng, đế, chi tiết) và luôn rõ trong khung. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh, giữ nguyên suốt video. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.",
+        "_ghi_chu_2_12": "2/12: bản thử viết lại 1 đoạn tiếng Việt như tu_nhien; vẫn bat=false, chờ anh Kha duyệt video thử mới bật.",
         "bat": false,
         "camera": "Handheld-style camera, one continuous move: the model stands still wearing the shoes while the camera slowly circles half-way around the feet from a low angle, showing the shoes from the side, front and back; then the model starts walking {walk} and the camera follows low behind the shoes. The same shoes stay on the model's feet throughout the move.",
         "co_buoc": true

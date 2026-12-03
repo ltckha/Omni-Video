@@ -454,8 +454,10 @@ def build_script_lien(info: Dict, cfg: Dict) -> str:
         mood = info.get("tam_trang") if info.get("tam_trang") in moods else moods[0]
         style = motion.get("phong_thai", {}).get("nu" if is_female(info) else "nam", "")
         loai = item_phrase(info, cfg)
-        return motion["prompt"].format(gioi="nữ" if is_female(info) else "nam", phong_thai=style, tam_trang=mood,
-                                       loai=loai, Loai=loai[:1].upper() + loai[1:], **scene) + "\n"
+        text = motion["prompt"].format(gioi="nữ" if is_female(info) else "nam", phong_thai=style, tam_trang=mood,
+                                       loai=loai, Loai=loai[:1].upper() + loai[1:], **scene)
+        note = lien.get("loai_ghi_chu", {}).get(shoe_kind(info))  # vd dép: giữ đúng kiểu mũi / quai — ghi 1 lần, ở lần nhắc đầu
+        return (text.replace(loai, f"{loai} {note}", 1) if note else text) + "\n"
     camera = motion["camera"].format(walk=scene["walk"])
     giu_giay = motion.get("giu_giay") or lien.get("giu_giay", "")
     setting_line = motion.get("cau_boi_canh", "{setting}").format(setting=scene["setting"], walk=scene["walk"])
