@@ -44,6 +44,7 @@ SO_MA_THU_TOI_DA = 40  # mỗi lần chạy thử tối đa bấy nhiêu mã (tr
 LEDGER = os.path.join(shop_products.PROJECT_DIR, "data", ".queue_products_ledger.json")
 SIZES = os.path.join(shop_products.PROJECT_DIR, "data", ".queue_products_sizes.json")  # size còn hàng mỗi mã ở lần xét trước
 BU_SIZE_NGAY = 14  # mã "mới bù size" được ưu tiên trong bấy nhiêu ngày
+MISSING_PHOTOS_PATH = os.path.join(shop_products.PROJECT_DIR, "data", "missing_photos.json")
 LOG_PATH = os.path.join(shop_products.PROJECT_DIR, "data", "logs", "queue_products.log")
 
 
@@ -214,7 +215,7 @@ def candidates(values: List[List[str]]) -> List[Dict[str, str]]:
 
 def run(values_fn=shop_products.read_sanpham_values, make=shop_products.make_item, fetch=fetch_text, assets_dir: str = ASSETS_DIR,
         downloads_dir: str = DOWNLOADS_DIR, media_dir: str = HNC_MEDIA_DIR, ledger_path: Optional[str] = None,
-        log_fn=log, sizes_path: Optional[str] = None) -> List[str]:
+        log_fn=log, sizes_path: Optional[str] = None, missing_path: Optional[str] = None) -> List[str]:
     if not os.path.isdir(media_dir):
         log_fn(f"⏸ Không thấy {media_dir} (ổ Media chưa cắm?) — không làm gì.")
         return []
@@ -242,63 +243,87 @@ def run(values_fn=shop_products.read_sanpham_values, make=shop_products.make_ite
         return []
     done = load_ledger(ledger_path)
     cfg = shop_products.load_config()
-    added, tried, no_page, pool = [], 0, [], []
+    added, no_page, no_photo = [], [], []
     book, today = load_sizes(sizes_path), datetime.now().strftime("%Y-%m-%d")
-    # Gom tối đa SO_MA_XET mã đủ điều kiện (còn hàng + còn size trên web); xếp: chưa có video trước; rồi mã mới bù size
+    # Gom từng đợt tối đa SO_MA_XET mã đủ điều kiện (còn hàng + còn size trên web); xếp: chưa có video trước; rồi mã mới bù size
     # (gần nhất trước, anh Kha 16/11 "máy tự ghi lại"); rồi mã khác theo số video; trong mỗi nhóm nhiều size còn hàng trước,
     # bằng nhau thì mới nhất trước. Mã bù size đã biết từ lần trước được quét sớm hơn mã có video khác.
+    # Đợt nào ra thiếu ảnh làm không đủ mã thì quét đợt kế, tới khi đủ hoặc hết danh sách (2/12: 15 mã đầu đều thiếu ảnh → chờ 2/5).
     def scan_key(r):
         n = video_count(r, done)
         return n if n == 0 else (1 if restock_age(book, r["product_code"], today) is not None else 1 + n)
-    for row in sorted(ordered(candidates(values), done), key=scan_key):
-        if len(pool) >= SO_MA_XET or tried >= SO_MA_THU_TOI_DA:
-            break
-        code = row["product_code"]
-        if os.path.exists(os.path.join(assets_dir, code)):  # mỗi mã 1 mục chờ; video trùng mã → tên _2, _3 (ten_video)
-            continue
-        if video_count(row, done) >= TRAN_VIDEO or why_not(row):
-            continue  # lý do trên Sheet: không ghi log từng dòng (hàng nghìn dòng)
-        used = [(e["chuyen_dong"], e["boi_canh"]) for e in done if e.get("ma") == code and e.get("boi_canh")]
-        info = shop_products.build_info(code, row)
-        if not [c for c in shop_products.combos_for(info, cfg) if c not in used]:
-            continue  # đã dùng hết kiểu × bối cảnh cho mã này
-        if code not in web_urls:  # chưa có trang trên web: tra từ điển sitemap, không tải gì → không tính vào SO_MA_THU_TOI_DA
-            no_page.append(code)  # (12/11–16/11: mã mới nhất đều chưa lên web, 40 lượt thử hết trước khi tới mã cũ hơn)
-            continue
-        tried += 1
-        stock, sizes = web_check(code, web_urls, fetch)
-        if sizes is not None:
-            note_sizes(book, code, sizes, today)
-        if stock:
-            log_fn(f"⏭ {code}: {stock} — bỏ qua.")
-            continue
-        vc, age = video_count(row, done), restock_age(book, code, today)
-        tier = 0 if vc == 0 else (1 if age is not None else 1 + vc)
-        pool.append((tier, age if (tier == 1 and age is not None) else 0, -len(sizes), len(pool), row, used, len(sizes), age))
+    rest = sorted(ordered(candidates(values), done), key=scan_key)
+    pos = 0
+    exhausted = False
+    while len(added) < need and not exhausted:
+        tried, pool = 0, []
+        exhausted = True
+        while pos < len(rest):
+            if len(pool) >= SO_MA_XET or tried >= SO_MA_THU_TOI_DA:
+                exhausted = False
+                break
+            row = rest[pos]
+            pos += 1
+            code = row["product_code"]
+            if os.path.exists(os.path.join(assets_dir, code)):  # mỗi mã 1 mục chờ; video trùng mã → tên _2, _3 (ten_video)
+                continue
+            if video_count(row, done) >= TRAN_VIDEO or why_not(row):
+                continue  # lý do trên Sheet: không ghi log từng dòng (hàng nghìn dòng)
+            used = [(e["chuyen_dong"], e["boi_canh"]) for e in done if e.get("ma") == code and e.get("boi_canh")]
+            info = shop_products.build_info(code, row)
+            if not [c for c in shop_products.combos_for(info, cfg) if c not in used]:
+                continue  # đã dùng hết kiểu × bối cảnh cho mã này
+            if code not in web_urls:  # chưa có trang trên web: tra từ điển sitemap, không tải gì → không tính vào SO_MA_THU_TOI_DA
+                no_page.append(code)  # (12/11–16/11: mã mới nhất đều chưa lên web, 40 lượt thử hết trước khi tới mã cũ hơn)
+                continue
+            tried += 1
+            stock, sizes = web_check(code, web_urls, fetch)
+            if sizes is not None:
+                note_sizes(book, code, sizes, today)
+            if stock:
+                log_fn(f"⏭ {code}: {stock} — bỏ qua.")
+                continue
+            vc, age = video_count(row, done), restock_age(book, code, today)
+            tier = 0 if vc == 0 else (1 if age is not None else 1 + vc)
+            pool.append((tier, age if (tier == 1 and age is not None) else 0, -len(sizes), len(pool), row, used, len(sizes), age))
+        for _, _, _, _, row, used, n_sizes, age in sorted(pool, key=lambda t: t[:4]):
+            if len(added) >= need:
+                break
+            code = row["product_code"]
+            item_dir = make(code, row, True, {"hang_cho": True}, used=used, assets_dir=assets_dir, media_dir=media_dir,
+                            downloads_dir=downloads_dir)
+            if item_dir:
+                got = read_info(item_dir)
+                added.append(code)
+                done.append({"ma": code, "chuyen_dong": got.get("chuyen_dong"), "boi_canh": got.get("boi_canh"),
+                             "ngay": datetime.now().strftime("%Y-%m-%d")})
+                save_ledger(done, ledger_path)
+                before = f", trước: {'; '.join(f'{m} · {b}' for m, b in used)}" if used else ""
+                log_fn(f"➕ {code} · {got.get('chuyen_dong')} · {got.get('boi_canh')} (video thứ {len(used) + 1}{before}), "
+                       f"{n_sizes} size còn{' · mới bù size ' + str(age) + ' ngày trước' if age is not None else ''}: "
+                       f"{row.get('product_name', '').strip()}")
+            else:
+                no_photo.append((code, row.get("product_name", "").strip()))
+                log_fn(f"⏭ {code}: không có ảnh (NAS / web / image_01…) — bỏ qua.")
     save_sizes(book, sizes_path)
-    for _, _, _, _, row, used, n_sizes, age in sorted(pool, key=lambda t: t[:4]):
-        if len(added) >= need:
-            break
-        code = row["product_code"]
-        item_dir = make(code, row, True, {"hang_cho": True}, used=used, assets_dir=assets_dir, media_dir=media_dir,
-                        downloads_dir=downloads_dir)
-        if item_dir:
-            got = read_info(item_dir)
-            added.append(code)
-            done.append({"ma": code, "chuyen_dong": got.get("chuyen_dong"), "boi_canh": got.get("boi_canh"),
-                         "ngay": datetime.now().strftime("%Y-%m-%d")})
-            save_ledger(done, ledger_path)
-            before = f", trước: {'; '.join(f'{m} · {b}' for m, b in used)}" if used else ""
-            log_fn(f"➕ {code} · {got.get('chuyen_dong')} · {got.get('boi_canh')} (video thứ {len(used) + 1}{before}), "
-                   f"{n_sizes} size còn{' · mới bù size ' + str(age) + ' ngày trước' if age is not None else ''}: "
-                   f"{row.get('product_name', '').strip()}")
-        else:
-            log_fn(f"⏭ {code}: không có ảnh (NAS / web / image_01…) — bỏ qua.")
+    write_missing_photos(no_photo, missing_path)
     if no_page:
         log_fn(f"⏭ {len(no_page)} mã chưa có trang SP trên web (đã gỡ / chưa đăng), vd {', '.join(no_page[:5])} — bỏ qua, lấy mã cũ hơn.")
     waiting = pending_codes(assets_dir)
     log_fn(f"📦 Thêm {len(added)} mã. Đang chờ {len(waiting)}/{SO_MA_CHO}: {', '.join(waiting)}")
     return added
+
+
+def write_missing_photos(items: List, path: Optional[str] = None) -> None:
+    """Mã đủ điều kiện (còn hàng + còn size) nhưng thiếu ảnh → data/missing_photos.json cho mảng Bán hàng bổ sung ảnh."""
+    path = path or MISSING_PHOTOS_PATH
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"cap_nhat": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                       "thieu_anh": [{"ma": c, "ten": n} for c, n in items]}, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
 
 
 def shift_note(msgs: List[str], added: List[str], waiting: int):

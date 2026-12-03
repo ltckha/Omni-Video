@@ -15,6 +15,7 @@ from datetime import datetime
 @pytest.fixture(autouse=True)
 def _sizes_file_in_tmp(tmp_path, monkeypatch):
     monkeypatch.setattr(queue_products, "SIZES", str(tmp_path / "sizes.json"))  # không ghi vào data/ thật
+    monkeypatch.setattr(queue_products, "MISSING_PHOTOS_PATH", str(tmp_path / "missing_photos.json"))
 
 
 HEAD = [["nhóm"] * 6, ["product_code", "product_name", "product_color", "content_files", "web_in_stock", "gioi_tinh"]]
@@ -267,3 +268,17 @@ def test_restocked_code_goes_right_after_codes_without_video(tmp_path, monkeypat
     added = queue_products.run(**run_args(d, tmp_path, rows, calls, fake_fetch(sizes={"A4": 6, "A5": 6, "A6": 1, "A7": 6})))
     assert added[:3] == ["A1", "A2", "A3"] or sorted(added[:3]) == ["A1", "A2", "A3"]
     assert added[3] == "A6"  # có video, ít size, nhưng mới bù size → trước A4 / A5 / A7
+
+
+def test_keeps_scanning_past_codes_without_photos_and_lists_them(tmp_path):
+    d = setup(tmp_path)
+    # 30 mã đều đủ điều kiện, 20 mã mới nhất (cuối bảng) thiếu ảnh → vẫn phải đủ 5 mã chờ từ các mã cũ hơn
+    rows = [row(f"A{i}") for i in range(10)] + [row(f"B{i}") for i in range(10)] + [row(f"Q{i}") for i in range(10)]
+    no_img = {f"B{i}" for i in range(10)} | {f"Q{i}" for i in range(10)}
+    calls = []
+    added = queue_products.run(values_fn=lambda: HEAD + rows, make=fake_make(calls, no_image=no_img), fetch=fake_fetch(),
+                               assets_dir=str(d["assets"]), downloads_dir=str(d["dl"]), media_dir=str(d["media"]),
+                               ledger_path=str(tmp_path / "ledger.json"), log_fn=lambda m: None)
+    assert len(added) == 5 and all(c.startswith("A") for c in added)
+    missing = json.load(open(queue_products.MISSING_PHOTOS_PATH, encoding="utf-8"))["thieu_anh"]
+    assert {m["ma"] for m in missing} == no_img and missing[0]["ten"].startswith("Giày tây")
