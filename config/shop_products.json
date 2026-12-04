@@ -319,7 +319,7 @@
       "vong_quanh": {
         "nhan": "vòng quanh chân",
         "prompt": "Tạo video người mẫu {gioi} mang {loai} trong ảnh, đứng {vi}. Video dọc 9:16, dài 10 giây. Máy quay đặt thấp, từ từ đi vòng nửa vòng quanh đôi chân đang đứng yên, thấy {loai} từ bên hông, phía trước, phía sau; sau đó người mẫu bắt đầu bước đi. {Loai} giống hệt ảnh (màu, dáng, đế, chi tiết) và luôn rõ trong khung. Ảnh cuối là người mẫu, chỉ lấy khuôn mặt; trang phục chọn mới cho hợp bối cảnh, giữ nguyên suốt video. Các ảnh còn lại là sản phẩm. Quay một cảnh liền mạch từ đầu đến cuối, không cắt cảnh, không chuyển cảnh, không đổi góc máy đột ngột.",
-        "_ghi_chu_2_12": "2/12: bản thử viết lại 1 đoạn tiếng Việt như tu_nhien; vẫn bat=false, chờ anh Kha duyệt video thử mới bật.",
+        "_ghi_chu_2_12": "4/12: anh Kha xem video thử RH97751R, KHÔNG ĐẠT, bỏ kiểu này; giữ bat=false, không bật vào lịch.",
         "bat": false,
         "camera": "Handheld-style camera, one continuous move: the model stands still wearing the shoes while the camera slowly circles half-way around the feet from a low angle, showing the shoes from the side, front and back; then the model starts walking {walk} and the camera follows low behind the shoes. The same shoes stay on the model's feet throughout the move.",
         "co_buoc": true
