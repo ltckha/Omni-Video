@@ -39,6 +39,7 @@ from shop_products import ASSETS_DIR, DOWNLOADS_DIR, HNC_MEDIA_DIR, SANPHAM_HEAD
 
 SO_MA_CHO = 5
 TRAN_VIDEO = 3  # tối đa 3 video / mã (Phân tích tạm đặt 30/10, chờ anh Kha duyệt)
+SO_DONG_MOI_NHAT = 300  # chỉ xét chừng này mã mới nhất của SANPHAM (anh Kha 5/12: bỏ mã cũ, làm thêm góc quay cho mã mới)
 SO_MA_XET = 15  # số mã đủ điều kiện gom lại để xếp theo số size còn (mỗi mã tải 1 trang SP)
 SO_MA_THU_TOI_DA = 40  # mỗi lần chạy thử tối đa bấy nhiêu mã (tránh tải web quá nhiều khi nhiều mã thiếu ảnh)
 LEDGER = os.path.join(shop_products.PROJECT_DIR, "data", ".queue_products_ledger.json")
@@ -252,7 +253,7 @@ def run(values_fn=shop_products.read_sanpham_values, make=shop_products.make_ite
     def scan_key(r):
         n = video_count(r, done)
         return n if n == 0 else (1 if restock_age(book, r["product_code"], today) is not None else 1 + n)
-    rest = sorted(ordered(candidates(values), done), key=scan_key)
+    rest = sorted(ordered(candidates(values)[:SO_DONG_MOI_NHAT], done), key=scan_key)
     pos = 0
     exhausted = False
     while len(added) < need and not exhausted:

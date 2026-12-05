@@ -282,3 +282,13 @@ def test_keeps_scanning_past_codes_without_photos_and_lists_them(tmp_path):
     assert len(added) == 5 and all(c.startswith("A") for c in added)
     missing = json.load(open(queue_products.MISSING_PHOTOS_PATH, encoding="utf-8"))["thieu_anh"]
     assert {m["ma"] for m in missing} == no_img and missing[0]["ten"].startswith("Giày tây")
+
+
+def test_codes_older_than_the_newest_window_are_skipped(tmp_path, monkeypatch):
+    d = setup(tmp_path)
+    monkeypatch.setattr(queue_products, "SO_DONG_MOI_NHAT", 12)
+    rows = [row(f"A{i}") for i in range(10)] + [row(f"B{i}") for i in range(10)]  # B* mới nhất; chỉ 12 mã mới nhất được xét
+    added = queue_products.run(values_fn=lambda: HEAD + rows, make=fake_make([]), fetch=fake_fetch(),
+                               assets_dir=str(d["assets"]), downloads_dir=str(d["dl"]), media_dir=str(d["media"]),
+                               ledger_path=str(tmp_path / "ledger.json"), log_fn=lambda m: None)
+    assert len(added) == 5 and all(c.startswith("B") or c in ("A9", "A8") for c in added)
