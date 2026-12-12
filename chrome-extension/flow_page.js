@@ -200,7 +200,9 @@
   // 9/11 (Omni 1.2): ảnh nhỏ trong khung chat nay là storage.googleapis.com/ai-sandbox-videofx/image/<uuid>, không còn
   // cùng <id> /asb/ với ô lưới → lấy ảnh bất kỳ của nút làm khoá (không có thì "").
   const chatKey = (btn) => (btn ? assetKey(btn.querySelector("img.video-thumbnail, img")) : "");
-  const turnSnapshot = () => ({ chatKey: chatKey(openButtons().pop()), openCount: openButtons().length });
+  // 12/12: Flow bỏ nút "Mở video trong trình chỉnh sửa" khỏi khung chat (chat chỉ còn "Quá trình tạo video đã bắt đầu…") →
+  // ghi thêm <id> mọi ô video trong lưới lúc bấm Tạo; video mới = ô có <id> chưa có trong danh sách đó.
+  const turnSnapshot = () => ({ chatKey: chatKey(openButtons().pop()), openCount: openButtons().length, gridKeys: gridVideos().map((v) => v.key) });
   // Video của lượt này — CHỐNG NHẦM (31/10: v1.8.0 tải nhầm video G2506N thành CT2637D_1). Phải đủ:
   //  1. nút "Mở video trong trình chỉnh sửa" nằm sau "Phê duyệt" cuối khung chat, <id> ảnh khác nút cuối lúc bấm Tạo
   //     (before.chatKey) và số nút tăng so với lúc bấm Tạo (before.openCount, khi còn biết);
@@ -209,6 +211,12 @@
   // tải bằng chính nút chat của lượt này (đường B), nên vẫn đúng video.
   const turnVideo = (before) => {
     if (!before || typeof before.chatKey !== "string") return null;
+    if (Array.isArray(before.gridKeys)) {
+      // ô đang tạo có thanh tiến độ "23%" → chưa xong, bỏ qua
+      // chỉ xét ô ĐẦU lưới (mới nhất đứng đầu): lưới là danh sách ảo, ô cũ cuộn tới có thể chưa nằm trong gridKeys
+      const tile = gridVideos()[0];
+      if (tile && tile.key && !before.gridKeys.includes(tile.key) && !/\d+\s*%/.test(tile.el.textContent)) return { chat: null, key: tile.key, tile };
+    }
     const chat = latestTurnVideo();
     const key = chatKey(chat);
     if (!key || key === before.chatKey) return null;
@@ -318,6 +326,7 @@
       showToast(`✅ Mã ${itemId}: đang tải video về Downloads/${output} (Chrome hỏi Save thì anh bấm Save).`);
       return;
     }
+    if (!turn.chat) throw new Error(`đã thấy video mới của mã ${itemId} nhưng bấm ⋮ → Tải xuống không được — anh bấm tay Tải xuống trên ô video đầu lưới (tên file vẫn tự đặt ${output})`);
     // Dự phòng (B): mở trình chỉnh sửa từ đúng nút của lượt này trong khung chat
     const dlBtn = () => byLabel("Tải nội dung nghe nhìn xuống")[0];
     const dl = await clickUntil(() => turn.chat, dlBtn, 3, 10000);
@@ -367,7 +376,7 @@
       const oldRadios = new Set(approveRadios());
       const before = turnSnapshot();  // nút mở video cuối khung chat lúc bấm Tạo; lưu cho nút "Tải lại" (kể cả sau tải lại trang)
       chrome.storage.local.get(["flowLastItem"], (st) => {
-        if (st.flowLastItem && st.flowLastItem.itemId === itemId) chrome.storage.local.set({ flowLastItem: { ...st.flowLastItem, beforeChatKey: before.chatKey } });
+        if (st.flowLastItem && st.flowLastItem.itemId === itemId) chrome.storage.local.set({ flowLastItem: { ...st.flowLastItem, beforeChatKey: before.chatKey, beforeGridKeys: before.gridKeys } });
       });
       submit.click();
       chrome.runtime.sendMessage({ action: "FLOW_RESULT", ok: true, message: `⏳ Mã ${itemId}: đã bấm Tạo trên Flow.` });
@@ -484,7 +493,7 @@
     }
     status.textContent = `⏳ Đang tải lại video mã ${item.itemId} (${item.output})…`;
     try {
-      await downloadNew(item.itemId, item.output, typeof item.beforeChatKey === "string" ? { chatKey: item.beforeChatKey } : null);
+      await downloadNew(item.itemId, item.output, typeof item.beforeChatKey === "string" ? { chatKey: item.beforeChatKey, gridKeys: item.beforeGridKeys } : null);
     } catch (e) {
       chrome.runtime.sendMessage({ action: "FLOW_RESULT", ok: false, itemId: item.itemId, message: `⚠️ Mã ${item.itemId}: ${e.message}` });
       showToast(`⚠️ Mã ${item.itemId}: ${e.message}`, true);
