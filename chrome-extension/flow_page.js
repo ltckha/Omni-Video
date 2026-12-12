@@ -149,7 +149,10 @@
   const visible = (el) => el && el.offsetParent !== null;
   // cả <button> lẫn <div role=button> (31/10: nút "Mở video trong trình chỉnh sửa" của khung chat là div role=button)
   const byLabel = (label) => [...document.querySelectorAll(`button[aria-label="${label}"], [role=button][aria-label="${label}"]`)].filter(visible);
-  const approveRadios = () => [...document.querySelectorAll("[role=radio]")].filter((r) => r.textContent.trim().endsWith("Phê duyệt") && !r.textContent.includes("Luôn"));
+  // 12/12: Flow đổi hộp hỏi "Tạo 1 video với chi phí là 30 tín dụng?" từ ô radio sang 3 nút thường (snapshot loi_SP622V 14:35:
+  // <button> chữ "checkPhê duyệt" / "checkLuôn phê duyệt trong dự án" / "Từ chối") → nhận cả hai kiểu; nút "Luôn…" không bao giờ bấm.
+  const approveRadios = () => [...document.querySelectorAll("[role=radio], button, [role=button]")].filter((r) =>
+    !r.closest("#" + PANEL_ID) && visible(r) && /Phê duyệt$/.test(r.textContent.trim()) && !/Luôn/i.test(r.textContent));
   // 31/10: giao diện tác nhân — ảnh / video của Flow nằm ở https://flow.google.com/asb/<id> (file chụp 13:29: thẻ
   // <video src=…/asb/…> 720 px trong lưới "Tất cả nội dung", ảnh nhỏ cùng <id> trong ô có biểu tượng play_circle; khung
   // chat có nút "Mở video trong trình chỉnh sửa"). Phân biệt video mới bằng <id> (Flow vẽ lại phần tử cũ).
@@ -173,7 +176,9 @@
   const OPEN_VIDEO = "Mở video trong trình chỉnh sửa";
   const latestTurnVideo = () => {
     const lastApprove = approveRadios().pop();
-    return lastApprove && [...document.querySelectorAll(`[aria-label="${OPEN_VIDEO}"]`)].filter((b) => after(b, lastApprove)).pop();
+    const opens = [...document.querySelectorAll(`[aria-label="${OPEN_VIDEO}"]`)];
+    // 12/12: hộp nút Phê duyệt biến mất sau khi duyệt → không còn mốc; turnVideo() vẫn chặn video cũ bằng chatKey + openCount
+    return lastApprove ? opens.filter((b) => after(b, lastApprove)).pop() : opens.pop();
   };
   // <id> tài nguyên Flow: …/asb/<id>=s512-rw → …/asb/<id>
   const assetKey = (img) => ((img && (img.currentSrc || img.src)) || "").split("?")[0].split("=")[0];
