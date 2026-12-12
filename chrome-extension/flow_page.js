@@ -348,6 +348,15 @@
       // kiểm lại ngay trước khi bấm Tạo: ảnh vẫn tải xong + ổn định, nút Tạo không bị khoá
       const up = await waitUploaded(nImages);
       if (!up.ok) throw new Error(notUploadedMsg(up, nImages));
+      // 12/12: dự án Flow mới mặc định TẮT công tắc "Tác nhân Flow" (chế độ ảnh Nano Banana) → bấm Tạo không có hỏi Phê duyệt,
+      // báo "không phản hồi sau 90 giây" (SP622V). Công tắc: aria-pressed="false" = tắt → bật trước khi bấm Tạo.
+      const agentSwitch = byLabel("Tác nhân Flow").find((b) => b.getAttribute("aria-pressed") === "false");
+      if (agentSwitch) {
+        realClick(agentSwitch);
+        await step("bật Tác nhân Flow", () => byLabel("Tác nhân Flow").some((b) => b.getAttribute("aria-pressed") === "true") || null, 8000)
+          .catch(() => { throw new Error("không bật được công tắc Tác nhân Flow — anh bật tay (nút ✨ cạnh nút gửi) rồi bấm lại"); });
+        await sleep(1000);
+      }
       const submit = await step("bấm Tạo", () => byLabel("Bắt đầu tạo").filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true").pop(), 60000);
       await sleep(3000);
       const oldRadios = new Set(approveRadios());
