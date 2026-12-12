@@ -223,6 +223,8 @@
     if (typeof before.openCount === "number" && openButtons().length <= before.openCount) return null;
     return { chat, key, tile: gridVideos().find((v) => v.key === key) || null };
   };
+  // ô video đầu lưới đang tạo: chữ "15%" trong <flow-video-tile>, chưa có ảnh /asb/ (snapshot tay BN114V 12/12)
+  const tileBusy = () => /\d+\s*%/.test((document.querySelector("flow-video-tile") || {}).innerText || "");
   const QUEUED_TEXT = /hàng chờ xử lý|lượng yêu cầu cao|đang chờ xử lý/i;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -378,15 +380,28 @@
       chrome.storage.local.get(["flowLastItem"], (st) => {
         if (st.flowLastItem && st.flowLastItem.itemId === itemId) chrome.storage.local.set({ flowLastItem: { ...st.flowLastItem, beforeChatKey: before.chatKey, beforeGridKeys: before.gridKeys } });
       });
-      submit.click();
+      // 12/12 (chạy thật BN114V): submit.click() trơn không gửi (câu lệnh nằm nguyên trong ô) → bấm như người, kiểm đã gửi, tối đa 3 lần
+      const promptBox = () => document.querySelector('[aria-label="Bạn muốn tạo những gì?"]');
+      const sent = () => tileBusy() || approveRadios().some((r) => isNew(r, oldRadios)) || !promptBox() || promptBox().innerText.trim().length < 5;
+      let gone = false;
+      for (let i = 0; i < 3 && !gone; i++) {
+        const btn = byLabel("Bắt đầu tạo").filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true").pop() || submit;
+        realClick(btn);
+        gone = !!(await step("gửi câu lệnh", () => sent() || null, 10000).catch(() => null));
+      }
+      if (!gone) throw new Error("đã bấm nút gửi (mũi tên) 3 lần mà Flow chưa nhận câu lệnh — anh bấm tay mũi tên");
       chrome.runtime.sendMessage({ action: "FLOW_RESULT", ok: true, message: `⏳ Mã ${itemId}: đã bấm Tạo trên Flow.` });
       showToast(`⏳ Mã ${itemId}: đã bấm Tạo, chờ Flow hỏi phê duyệt…`);
 
       // 30/10: dự án cũ "Test Omni" bị kẹt phiên tác nhân — gửi đi mà không có phản hồi → báo rõ sau 90 giây
-      const radio = await step("Phê duyệt", () => approveRadios().filter((r) => isNew(r, oldRadios) && r.getAttribute("aria-checked") !== "true").pop(), 90000)
-        .catch(() => { throw new Error("dự án Flow không phản hồi sau 90 giây (không thấy hỏi Phê duyệt) — anh thử tạo dự án Flow mới rồi bấm lại"); });
-      await sleep(1000);
-      radio.click();
+      // 12/12: Flow có lúc KHÔNG hỏi Phê duyệt mà tạo luôn (ô đầu lưới hiện "5%") → thấy ô đang tạo thì đi tiếp, không chờ nút
+      const newApprove = () => approveRadios().filter((r) => isNew(r, oldRadios) && r.getAttribute("aria-checked") !== "true").pop();
+      const started = await step("Phê duyệt", () => newApprove() || (tileBusy() && "busy"), 90000)
+        .catch(() => { throw new Error("dự án Flow không phản hồi sau 90 giây (không hỏi Phê duyệt, không thấy video đang tạo) — anh thử tạo dự án Flow mới rồi bấm lại"); });
+      if (started !== "busy") {
+        await sleep(1000);
+        realClick(started);
+      }
       const approvedAt = Date.now();
       showToast(`⏳ Mã ${itemId}: đã Phê duyệt, đang tạo video (vài phút) — để tab này mở…`);
 
