@@ -31,11 +31,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       await chrome.storage.local.set({ flowActiveItem: { itemId: last.itemId, output: last.output, since: Date.now() } });
       sendResponse({ status: "success", itemId: last.itemId, output: last.output, beforeChatKey: last.beforeChatKey, beforeGridKeys: last.beforeGridKeys });
     });
+  } else if (message.action === "TRUSTED_CLICK" && sender.tab) {
+    // 13/12 anh Kha: mũi tên gửi của Flow bỏ qua cú bấm giả (dispatchEvent) → bấm thật qua chrome.debugger
+    // (Chrome hiện thanh vàng "đang gỡ lỗi" vài giây). x, y = toạ độ CSS trong khung nhìn.
+    trustedClick(sender.tab.id, message.x, message.y).then(sendResponse, (e) => sendResponse({ status: "error", message: String(e && e.message || e) }));
   } else if (message.action === "FLOW_CLEAR") {
     chrome.storage.local.remove("flowActiveItem", () => sendResponse({ status: "success" }));
   }
   return true;
 });
+
+async function trustedClick(tabId, x, y) {
+  const target = { tabId };
+  const send = (method, params) => chrome.debugger.sendCommand(target, method, params);
+  await chrome.debugger.attach(target, "1.3");
+  try {
+    const base = { x, y, button: "left", clickCount: 1 };
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    await send("Input.dispatchMouseEvent", { ...base, type: "mousePressed" });
+    await send("Input.dispatchMouseEvent", { ...base, type: "mouseReleased" });
+  } finally {
+    await chrome.debugger.detach(target).catch(() => {});
+  }
+  return { status: "success" };
+}
 
 // ===== Google Flow: tự điền ô câu lệnh dự án Flow (anh Kha tự bấm Tạo / Phê duyệt / Tải) =====
 function loadFlowFiles(itemId) {

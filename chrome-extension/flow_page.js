@@ -260,6 +260,17 @@
     el.dispatchEvent(new MouseEvent("click", opt));
   }
 
+  // 13/12: bấm THẬT (background dùng chrome.debugger) — mũi tên gửi của Flow bỏ qua cú bấm giả; lỗi thì lùi về realClick
+  async function trustedClick(el) {
+    el.scrollIntoView({ block: "center" });
+    await sleep(300);
+    const r = el.getBoundingClientRect();
+    const resp = await new Promise((res) => chrome.runtime.sendMessage(
+      { action: "TRUSTED_CLICK", x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) },
+      (x) => res(chrome.runtime.lastError ? null : x)));
+    if (!resp || resp.status !== "success") realClick(el);
+  }
+
   // Bấm rồi chờ kết quả; chưa có thì bấm lại (tối đa `tries` lần). Trả kết quả hoặc null.
   async function clickUntil(getEl, check, tries, waitMs) {
     for (let i = 0; i < tries; i++) {
@@ -396,7 +407,7 @@
       let gone = false;
       for (let i = 0; i < 3 && !gone; i++) {
         const btn = byLabel("Bắt đầu tạo").filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true").pop() || submit;
-        realClick(btn);
+        await trustedClick(btn);
         gone = !!(await step("gửi câu lệnh", () => sent() || null, 6000).catch(() => null));
         if (!gone && !sent()) { pressEnter(); gone = !!(await step("gửi câu lệnh (Enter)", () => sent() || null, 6000).catch(() => null)); }
       }
@@ -411,7 +422,7 @@
         .catch(() => { throw new Error("dự án Flow không phản hồi sau 90 giây (không hỏi Phê duyệt, không thấy video đang tạo) — anh thử tạo dự án Flow mới rồi bấm lại"); });
       if (started !== "busy") {
         await sleep(1000);
-        realClick(started);
+        await trustedClick(started);
       }
       const approvedAt = Date.now();
       showToast(`⏳ Mã ${itemId}: đã Phê duyệt, đang tạo video (vài phút) — để tab này mở…`);
