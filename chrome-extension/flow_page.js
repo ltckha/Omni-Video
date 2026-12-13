@@ -381,13 +381,24 @@
         if (st.flowLastItem && st.flowLastItem.itemId === itemId) chrome.storage.local.set({ flowLastItem: { ...st.flowLastItem, beforeChatKey: before.chatKey, beforeGridKeys: before.gridKeys } });
       });
       // 12/12 (chạy thật BN114V): submit.click() trơn không gửi (câu lệnh nằm nguyên trong ô) → bấm như người, kiểm đã gửi, tối đa 3 lần
-      const promptBox = () => document.querySelector('[aria-label="Bạn muốn tạo những gì?"]');
-      const sent = () => tileBusy() || approveRadios().some((r) => isNew(r, oldRadios)) || !promptBox() || promptBox().innerText.trim().length < 5;
+      // 13/12 anh Kha: v2.1.0 vẫn không gửi — kiểm "đã gửi" cũ sai: không thấy ô aria-label "Bạn muốn tạo những gì?" là tưởng đã gửi,
+      // ô đầu lưới đang tạo video CŨ cũng tưởng đã gửi → không bấm lại. Giờ: đã gửi = ô câu lệnh (ô dán kịch bản) còn < 5 chữ,
+      // hoặc có nút Phê duyệt mới, hoặc ô đầu lưới chuyển sang đang tạo (trước đó không). Mỗi lần: bấm mũi tên, chưa ăn thì Enter.
+      const busyBefore = tileBusy();
+      const textLeft = () => { const b = promptBox(); return b ? b.innerText.trim().length : 999; };
+      const sent = () => textLeft() < 5 || approveRadios().some((r) => isNew(r, oldRadios)) || (!busyBefore && tileBusy());
+      const pressEnter = () => {
+        const b = promptBox(); if (!b) return;
+        b.focus();
+        for (const type of ["keydown", "keypress", "keyup"])
+          b.dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+      };
       let gone = false;
       for (let i = 0; i < 3 && !gone; i++) {
         const btn = byLabel("Bắt đầu tạo").filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true").pop() || submit;
         realClick(btn);
-        gone = !!(await step("gửi câu lệnh", () => sent() || null, 10000).catch(() => null));
+        gone = !!(await step("gửi câu lệnh", () => sent() || null, 6000).catch(() => null));
+        if (!gone && !sent()) { pressEnter(); gone = !!(await step("gửi câu lệnh (Enter)", () => sent() || null, 6000).catch(() => null)); }
       }
       if (!gone) throw new Error("đã bấm nút gửi (mũi tên) 3 lần mà Flow chưa nhận câu lệnh — anh bấm tay mũi tên");
       chrome.runtime.sendMessage({ action: "FLOW_RESULT", ok: true, message: `⏳ Mã ${itemId}: đã bấm Tạo trên Flow.` });
