@@ -322,7 +322,15 @@
     hover(dlItem);
     realClick(dlItem);
     const q720 = await step("menu 720p", menu720, 5000).catch(() => null);
-    const ok = q720 && await clickUntil(menu720, started, 2, 6000);
+    // 14/12 (46795N): Flow giờ hiện "Đang tải video của bạn xuống…" rồi mới đưa file cho Chrome (lâu hơn 12 giây) →
+    // tiện ích báo lỗi, xoá tên đặt sẵn → file về tên Flow tự đặt. Thấy dòng đó thì chờ tới 3 phút, không bấm lại.
+    const preparing = () => /Đang tải video của bạn xuống/i.test(document.body.innerText);
+    let ok = q720 && await clickUntil(menu720, async () => (await started()) || preparing(), 2, 6000);
+    if (ok && !(await started())) {
+      const t1 = Date.now();
+      ok = false;
+      while (Date.now() - t1 < 180000 && !(ok = await started())) await sleep(1000);
+    }
     if (!ok) closeMenus();
     return !!ok;
   }
